@@ -8,24 +8,24 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
   const [commentText, setCommentText] = useState("");
 
   useEffect(() => {
+    const loadTask = async () => {
+      setLoading(true);
+      try {
+        const response = await api.get(`/tasks/${taskId}/`);
+        setTask(response.data);
+      } catch (err) {
+        console.error("Failed to load task details", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     if (taskId) {
       loadTask();
     } else {
       setTask(null);
     }
   }, [taskId]);
-
-  const loadTask = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get(`/tasks/${taskId}/`);
-      setTask(response.data);
-    } catch (err) {
-      console.error("Failed to load task details", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handlePostComment = async (e) => {
     e.preventDefault();
@@ -39,7 +39,9 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
       // Usually POST /comments/ with { text: "...", task: taskId }
       await api.post("/comments/", { text: commentText, task: taskId });
       setCommentText("");
-      loadTask(); // Refetch to see new comment
+      // Trigger reload
+      const response = await api.get(`/tasks/${taskId}/`);
+      setTask(response.data);
     } catch (err) {
       console.error("Failed to post comment", err);
     }
@@ -168,7 +170,7 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
                 <div className="space-y-4 mb-6">
                   {task.comments?.map((comment) => (
                     <div key={comment.id} className="flex gap-3">
-                      <div className="w-8 h-8 flex-shrink-0 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-xs">
+                      <div className="w-8 h-8 shrink-0 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-xs">
                         {(comment.author?.username || "U")[0].toUpperCase()}
                       </div>
                       <div className="flex-1 bg-gray-50 p-3 rounded-lg rounded-tl-none">

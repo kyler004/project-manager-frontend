@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -6,10 +6,16 @@ import {
   Calendar,
   Settings,
   User,
+  LogOut,
+  LogIn,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import LoginModal from "./LoginModal";
 
 const Layout = () => {
   const location = useLocation();
+  const { user, logout } = useAuth();
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -51,7 +57,7 @@ const Layout = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-t border-gray-200 space-y-1">
           <button className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-gray-100 w-full transition-colors">
             <Settings size={20} />
             Settings
@@ -68,9 +74,31 @@ const Layout = () => {
               "Dashboard"}
           </h2>
           <div className="flex items-center gap-4">
-            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-gray-600">
-              <User size={18} />
-            </div>
+            {user ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-gray-700">
+                  {user.username}
+                </span>
+                <button
+                  onClick={logout}
+                  title="Logout"
+                  className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 transition-colors"
+                >
+                  <LogOut size={16} />
+                </button>
+                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-sm">
+                  {user.username[0].toUpperCase()}
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsLoginModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <LogIn size={16} />
+                Sign In
+              </button>
+            )}
           </div>
         </header>
 
@@ -79,6 +107,11 @@ const Layout = () => {
           <Outlet />
         </main>
       </div>
+
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+      />
     </div>
   );
 };
