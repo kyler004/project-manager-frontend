@@ -1,30 +1,56 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { FolderKanban, ArrowRight, Loader2 } from "lucide-react";
 import api from "../services/api";
-import { FolderKanban, ArrowRight } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 const ProjectList = () => {
+  const { user, loading: authLoading } = useAuth();
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const response = await api.get("/projects/");
-        setProjects(response.data);
-      } catch (err) {
-        console.error("Failed to fetch projects", err);
+    if (user) {
+      fetchProjects();
+    } else {
+      setProjects([]);
+    }
+  }, [user]);
+
+  const fetchProjects = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get("/projects/");
+      setProjects(response.data);
+      setError(null);
+    } catch (err) {
+      console.error("Failed to fetch projects", err);
+      if (err.response && err.response.status === 401) {
+        setError("Please log in to view projects.");
+      } else {
         setError("Could not load projects.");
-      } finally {
-        setLoading(false);
       }
-    };
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchProjects();
-  }, []);
+  if (authLoading) return <div className="p-6">Loading session...</div>;
+  if (!user)
+    return (
+      <div className="p-6 text-center text-gray-500">
+        Please log in to view projects.
+      </div>
+    );
 
-  if (loading) return <div className="p-6">Loading projects...</div>;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
   return (

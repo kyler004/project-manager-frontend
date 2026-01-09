@@ -14,17 +14,24 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 const Calendar = () => {
+  const { user, loading: authLoading } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchTasks();
-  }, []);
+    if (user) {
+      fetchTasks();
+    } else {
+      setTasks([]);
+    }
+  }, [user]);
 
   const fetchTasks = async () => {
+    setLoading(true);
     try {
       const response = await api.get("/tasks/");
       setTasks(response.data);
@@ -34,6 +41,14 @@ const Calendar = () => {
       setLoading(false);
     }
   };
+
+  if (authLoading) return <div className="p-6">Loading session...</div>;
+  if (!user)
+    return (
+      <div className="p-6 text-center text-gray-500">
+        Please log in to view the calendar.
+      </div>
+    );
 
   const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));

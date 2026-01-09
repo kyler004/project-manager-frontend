@@ -1,31 +1,48 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  Calendar,
+  User,
+  CheckCircle2,
+  Circle,
+  Loader2,
+} from "lucide-react";
 import api from "../services/api";
-import { Circle, CheckCircle2 } from "lucide-react";
 import TaskDrawer from "../components/TaskDrawer";
+import { useAuth } from "../context/AuthContext";
 
 const ProjectDetail = () => {
   const { id } = useParams();
+  const { user, loading: authLoading } = useAuth();
   const [project, setProject] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
 
   useEffect(() => {
     const fetchProject = async () => {
+      setLoading(true);
       try {
         const response = await api.get(`/projects/${id}/`);
         setProject(response.data);
+        setError(null);
       } catch (err) {
-        console.error("Failed to fetch project", err);
-        setError("Could not load project.");
+        console.error("Failed to fetch project details", err);
+        if (err.response && err.response.status === 401) {
+          setError("Please log in to view this project.");
+        } else {
+          setError("Could not load project details.");
+        }
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProject();
-  }, [id]);
+    if (user && id) {
+      fetchProject();
+    }
+  }, [id, user]);
 
   const handleTaskUpdate = (taskId, updates) => {
     // Deep update project tasks
@@ -36,7 +53,21 @@ const ProjectDetail = () => {
     setProject({ ...project, tasks: updatedTasks });
   };
 
-  if (loading) return <div className="p-6">Loading project...</div>;
+  if (authLoading) return <div className="p-6">Loading session...</div>;
+  if (!user)
+    return (
+      <div className="p-6 text-center text-gray-500">
+        Please log in to view this project.
+      </div>
+    );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
   if (error) return <div className="p-6 text-red-600">{error}</div>;
   if (!project) return <div className="p-6">Project not found.</div>;
 

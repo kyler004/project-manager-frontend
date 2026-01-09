@@ -1,25 +1,37 @@
 import React, { useEffect, useState } from "react";
 import api from "../services/api";
-import { Circle, CheckCircle2, Clock } from "lucide-react";
+import { Circle, CheckCircle2 } from "lucide-react";
 import TaskDrawer from "../components/TaskDrawer";
+import { useAuth } from "../context/AuthContext";
 
 const Dashboard = () => {
+  const { user, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
 
   useEffect(() => {
-    fetchTasks();
-  }, []);
+    if (user) {
+      fetchTasks();
+    } else {
+      setTasks([]);
+    }
+  }, [user]);
 
   const fetchTasks = async () => {
+    setLoading(true);
     try {
       const response = await api.get("/tasks/");
       setTasks(response.data);
+      setError(null);
     } catch (err) {
       console.error("Failed to fetch tasks", err);
-      setError("Could not load tasks.");
+      if (err.response && err.response.status === 401) {
+        setError("Your session has expired. Please log in again.");
+      } else {
+        setError("Could not load tasks.");
+      }
     } finally {
       setLoading(false);
     }
@@ -28,6 +40,21 @@ const Dashboard = () => {
   const handleTaskUpdate = (id, updates) => {
     setTasks(tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
+
+  if (authLoading) return <div className="p-6">Loading session...</div>;
+
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[50vh] text-center p-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          Welcome to your Project Manager
+        </h2>
+        <p className="text-gray-500 mb-6">
+          Please sign in to view your tasks and projects.
+        </p>
+      </div>
+    );
+  }
 
   if (loading) return <div className="p-6">Loading tasks...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
