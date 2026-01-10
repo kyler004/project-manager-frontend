@@ -39,4 +39,12 @@ export const logout = () => {
   localStorage.removeItem("token");
 };
 
+export const createProject = (data) => api.post("/projects/", data);
+export const updateProject = (id, data) => api.patch(`/projects/${id}/`, data);
+export const deleteProject = (id) => api.delete(`/projects/${id}/`);
+
+export const createTask = (data) => api.post("/tasks/", data);
+export const updateTask = (id, data) => api.patch(`/tasks/${id}/`, data);
+export const deleteTask = (id) => api.delete(`/tasks/${id}/`);
+
 export default api;

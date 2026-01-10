@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,9 +7,13 @@ import {
   CheckCircle2,
   Circle,
   Loader2,
+  Edit,
+  Plus,
 } from "lucide-react";
 import api from "../services/api";
 import TaskDrawer from "../components/TaskDrawer";
+import ProjectModal from "../components/ProjectModal";
+import TaskModal from "../components/TaskModal";
 import { useAuth } from "../context/AuthContext";
 
 const ProjectDetail = () => {
@@ -19,30 +23,32 @@ const ProjectDetail = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+
+  const fetchProject = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await api.get(`/projects/${id}/`);
+      setProject(response.data);
+      setError(null);
+    } catch (err) {
+      console.error("Failed to fetch project details", err);
+      if (err.response && err.response.status === 401) {
+        setError("Please log in to view this project.");
+      } else {
+        setError("Could not load project details.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
-    const fetchProject = async () => {
-      setLoading(true);
-      try {
-        const response = await api.get(`/projects/${id}/`);
-        setProject(response.data);
-        setError(null);
-      } catch (err) {
-        console.error("Failed to fetch project details", err);
-        if (err.response && err.response.status === 401) {
-          setError("Please log in to view this project.");
-        } else {
-          setError("Could not load project details.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
     if (user && id) {
       fetchProject();
     }
-  }, [id, user]);
+  }, [id, user, fetchProject]);
 
   const handleTaskUpdate = (taskId, updates) => {
     // Deep update project tasks
@@ -61,7 +67,7 @@ const ProjectDetail = () => {
       </div>
     );
 
-  if (loading) {
+  if (loading && !project) {
     return (
       <div className="flex items-center justify-center h-full">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
@@ -74,18 +80,42 @@ const ProjectDetail = () => {
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          {project.name}
-        </h1>
-        <p className="text-gray-500">{project.description}</p>
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/projects"
+              className="p-1 hover:bg-gray-100 rounded-lg transition-colors text-gray-500"
+            >
+              <ArrowLeft size={20} />
+            </Link>
+            <h1 className="text-2xl font-bold text-gray-900">{project.name}</h1>
+          </div>
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            <Edit size={16} />
+            Edit Project
+          </button>
+        </div>
+        <p className="text-gray-500 ml-9">{project.description}</p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
           <h3 className="font-semibold text-gray-700">Tasks</h3>
-          <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded-full">
-            {project.tasks?.length || 0}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded-full">
+              {project.tasks?.length || 0}
+            </span>
+            <button
+              onClick={() => setIsTaskModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+            >
+              <Plus size={14} />
+              New Task
+            </button>
+          </div>
         </div>
 
         <table className="w-full text-left">
@@ -173,6 +203,20 @@ const ProjectDetail = () => {
         taskId={selectedTaskId}
         onClose={() => setSelectedTaskId(null)}
         onUpdate={handleTaskUpdate}
+      />
+
+      <ProjectModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        project={project}
+        onProjectSaved={fetchProject}
+      />
+
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        projectId={id}
+        onTaskSaved={fetchProject}
       />
     </div>
   );

@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { FolderKanban, ArrowRight, Loader2 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import ProjectModal from "../components/ProjectModal";
 
 const ProjectList = () => {
   const { user, loading: authLoading } = useAuth();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -57,7 +59,10 @@ const ProjectList = () => {
     <div className="max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Projects</h1>
-        <button className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+        <button
+          onClick={() => setIsCreateModalOpen(true)}
+          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+        >
           New Project
         </button>
       </div>
@@ -106,6 +111,12 @@ const ProjectList = () => {
           </div>
         )}
       </div>
+
+      <ProjectModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onProjectSaved={fetchProjects}
+      />
     </div>
   );
 };

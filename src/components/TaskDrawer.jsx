@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { X, User, Send, Clock, CheckCircle2, Circle } from "lucide-react";
+import { X, User, Send, Clock, CheckCircle2, Circle, Edit } from "lucide-react";
 import api from "../services/api";
+import TaskModal from "./TaskModal";
 
 const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   useEffect(() => {
     const loadTask = async () => {
@@ -27,21 +29,28 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
     }
   }, [taskId]);
 
+  const loadTask = async () => {
+    try {
+      const response = await api.get(`/tasks/${taskId}/`);
+      setTask(response.data);
+      if (onUpdate) {
+        // Optimistic update might be tricky if we don't return the full object from modal
+        // But since we just fetched it, we can pass it up
+        onUpdate(taskId, response.data);
+      }
+    } catch (err) {
+      console.error("Failed to reload task", err);
+    }
+  };
+
   const handlePostComment = async (e) => {
     e.preventDefault();
     if (!commentText.trim()) return;
 
     try {
-      // Backend expects: text, task (id), author (from token)
-      // Check CommentViewSet or Serializer
-      // CommentViewSet uses CommentSerializer which gets author from request.user
-      // But we need to link it to the task.
-      // Usually POST /comments/ with { text: "...", task: taskId }
       await api.post("/comments/", { text: commentText, task: taskId });
       setCommentText("");
-      // Trigger reload
-      const response = await api.get(`/tasks/${taskId}/`);
-      setTask(response.data);
+      loadTask();
     } catch (err) {
       console.error("Failed to post comment", err);
     }
@@ -98,12 +107,21 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
                   {task.title}
                 </h2>
               </div>
-              <button
-                onClick={onClose}
-                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X size={20} className="text-gray-500" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setIsEditModalOpen(true)}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
+                  title="Edit Task"
+                >
+                  <Edit size={20} />
+                </button>
+                <button
+                  onClick={onClose}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
 
             {/* Content */}
@@ -206,6 +224,12 @@ const TaskDrawer = ({ taskId, onClose, onUpdate }) => {
                 </form>
               </div>
             </div>
+            <TaskModal
+              isOpen={isEditModalOpen}
+              onClose={() => setIsEditModalOpen(false)}
+              task={task}
+              onTaskSaved={loadTask}
+            />
           </>
         ) : null}
       </div>
