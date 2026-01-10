@@ -1,16 +1,65 @@
-# React + Vite
+# Project Manager Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern React application for managing projects and tasks, built with Vite and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+### Authentication
 
-## React Compiler
+- **Secure Login**: JWT-based authentication with token management.
+- **Session Persistency**: Automatic token storage and retrieval from localStorage.
+- **Protected Routes**: Pages that require authentication are protected and redirect to login if session expires.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Dashboard
 
-## Expanding the ESLint configuration
+- **Overview**: View all tasks assigned to the current user.
+- **Quick Actions**: Update task status and view details directly from the dashboard.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Project Management
+
+- **Project List**: View all projects you are a member of.
+- **Create Project**: Create new projects with name and description.
+- **Edit Project**: Update project details.
+- **Project Details**: Deep dive into a project to see its tasks, members, and status.
+
+### Task Management
+
+- **Create Tasks**: Add new tasks to projects.
+- **Edit Tasks**: Update task titles, descriptions, status, and assignees.
+- **Task Drawer**: A detailed slide-over view for each task.
+- **Comments**: proper threaded conversation on each task.
+
+## Tech Stack
+
+- **React 18**
+- **Vite**
+- **Tailwind CSS**
+- **React Router DOM**
+- **Axios**
+- **Lucide React** (Icons)
+
+## Setup & Run
+
+1.  **Install Dependencies**
+
+    ```bash
+    npm install
+    ```
+
+2.  **Start Development Server**
+
+    ```bash
+    npm run dev
+    ```
+
+3.  **Build for Production**
+    ```bash
+    npm run build
+    ```
+
+## Project Structure
+
+- `src/components`: Reusable UI components (modals, drawers, layout).
+- `src/context`: React Context for global state (AuthContext).
+- `src/pages`: Main application pages (Dashboard, ProjectList, ProjectDetail).
+- `src/services`: API service configuration and helper functions.
